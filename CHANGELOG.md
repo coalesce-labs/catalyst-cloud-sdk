@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.25
+
+The SDK and the Node and browser replicas now use schema and replication packages 0.16.21. Update the SDK and both replicas together.
+
 ## 0.16.24
 
 The SDK now reads a contract that lists a route with an HTTP method it does not know. Before this release, one such route made `contract()` return a `shape` outcome and every `agent.*` method fail, for any code calling them directly. Only that route now counts as unknown, and the agent methods return `route-unknown` for it. No change is needed beyond updating the SDK and both replicas together.
