@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.26
+
+The SDK and the Node and browser replicas now use schema and replication packages 0.16.22. Update the SDK and both replicas together.
+
 ## 0.16.25
 
 The SDK and the Node and browser replicas now use schema and replication packages 0.16.21. Update the SDK and both replicas together.
