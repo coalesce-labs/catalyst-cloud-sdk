@@ -3,7 +3,7 @@
 // implementation instead of two copies drifting apart. A leaf module: no import from `./replica/`.
 
 /**
- * Iterate an NDJSON Response as non-empty lines. Streams `response.body` (chunked + partial-line
+ * Iterate an NDJSON Response as non-blank lines. Streams `response.body` (chunked + partial-line
  * buffered) when present — the production path that never buffers the whole snapshot; falls back to a
  * buffered `await res.text()` when the body is absent (e.g. a test fetch stand-in).
  *
@@ -15,6 +15,8 @@
  * a leaked handle that held process exit hostage after close(). `opts.onProgress` fires per chunk
  * (the seed's idle-deadline refund).
  */
+const isBlankLine = (line: string): boolean => !/[^ \t\r]/.test(line);
+
 export async function* iterateNdjson(
   res: Response,
   opts?: { signal?: AbortSignal; onProgress?: () => void },
@@ -54,12 +56,12 @@ export async function* iterateNdjson(
         while ((nl = buf.indexOf("\n")) >= 0) {
           const line = buf.slice(0, nl);
           buf = buf.slice(nl + 1);
-          if (line.length > 0) yield line;
+          if (!isBlankLine(line)) yield line;
         }
       }
       buf += decoder.decode();
       if (buf.length > 0) {
-        for (const line of buf.split("\n")) if (line.length > 0) yield line;
+        for (const line of buf.split("\n")) if (!isBlankLine(line)) yield line;
       }
     } finally {
       signal?.removeEventListener("abort", onAbort);
@@ -71,5 +73,5 @@ export async function* iterateNdjson(
   }
   const text = await res.text();
   throwIfAborted();
-  for (const line of text.split("\n")) if (line.length > 0) yield line;
+  for (const line of text.split("\n")) if (!isBlankLine(line)) yield line;
 }
