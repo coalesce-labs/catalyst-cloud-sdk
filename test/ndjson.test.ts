@@ -18,6 +18,39 @@ function streamedResponse(chunks: string[], status = 200): Response {
 }
 
 describe("iterateNdjson", () => {
+  it("skips blank lines in a CR LF stream", async () => {
+    const got: string[] = [];
+    for await (const line of iterateNdjson(streamedResponse(['{"a":1}\r\n\r\n{"b":2}\r\n']))) got.push(line);
+    expect(got).toEqual(['{"a":1}\r', '{"b":2}\r']);
+    expect(got.map((line) => JSON.parse(line))).toEqual([{ a: 1 }, { b: 2 }]);
+  });
+
+  it("skips blank lines in a buffered CR LF body", async () => {
+    // Response.body is readonly; this stand-in supplies null and text(), which the reader checks at runtime (CTC-12262).
+    const res = { body: null, text: async () => '{"a":1}\r\n\r\n{"b":2}\r\n' } as unknown as Response;
+    const got: string[] = [];
+    for await (const line of iterateNdjson(res)) got.push(line);
+    expect(got).toEqual(['{"a":1}\r', '{"b":2}\r']);
+  });
+
+  it("skips a blank CR LF line split across chunks", async () => {
+    const got: string[] = [];
+    for await (const line of iterateNdjson(streamedResponse(['{"a":1}\r\n\r', '\n{"b":2}\r\n']))) got.push(line);
+    expect(got).toEqual(['{"a":1}\r', '{"b":2}\r']);
+  });
+
+  it("skips an unterminated whitespace-only line", async () => {
+    const got: string[] = [];
+    for await (const line of iterateNdjson(streamedResponse(['{"a":1}\r\n \t\r']))) got.push(line);
+    expect(got).toEqual(['{"a":1}\r']);
+  });
+
+  it("preserves a line containing non-JSON whitespace", async () => {
+    const got: string[] = [];
+    for await (const line of iterateNdjson(streamedResponse(['\u00a0\r\n']))) got.push(line);
+    expect(got).toEqual(['\u00a0\r']);
+  });
+
   it("yields non-empty lines from a streamed body, buffering partial lines across chunks", async () => {
     const res = streamedResponse(['{"a":1}\n{"a"', ':2}\n', '{"a":3}\n']);
     const got: string[] = [];
